@@ -38,6 +38,12 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Student Self-Registration (Pending Finance Admin Approval) -->
+        <activity
+            android:name=".ui.auth.RegisterStudentActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- 4. Finance Dashboard -->
         <activity
             android:name=".ui.dashboard.FinanceDashboardActivity"

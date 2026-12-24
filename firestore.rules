@@ -83,8 +83,13 @@ service cloud.firestore {
       // Allow newly signed-in user to read their own profile even to see suspended message
       allow read: if isSelf(uid) || isFinanceAdmin() || (isHod() && isSameDept(resource.data.departmentId));
 
-      // Only Finance Admin provisions new user directory entries
-      allow create: if isFinanceAdmin();
+      // Finance Admin provisions any user; Student self-registration is strictly forced to STUDENT + PENDING
+      allow create: if isFinanceAdmin()
+        || (isSelf(uid)
+            && request.resource.data.uid == uid
+            && request.resource.data.role == 'STUDENT'
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.referenceId == uid);
 
       // Users may only update their own phone, notification preference, or updatedAt
       allow update: if isFinanceAdmin()
@@ -103,12 +108,21 @@ service cloud.firestore {
         || (isTeacher() && isSameDept(resource.data.departmentId))
         || (isStudent() && resource.data.userId == request.auth.uid);
 
-      allow create: if isFinanceAdmin()
-        && request.resource.data.identityLocked == true
-        && request.resource.data.fullName is string
-        && request.resource.data.cnic is string
-        && request.resource.data.dateOfBirth is string
-        && request.resource.data.registrationNumber is string;
+      // Finance Admin creates ACTIVE students; self-registration can ONLY create PENDING + locked identity
+      allow create: if (isFinanceAdmin()
+          && request.resource.data.identityLocked == true
+          && request.resource.data.fullName is string
+          && request.resource.data.cnic is string
+          && request.resource.data.dateOfBirth is string
+          && request.resource.data.registrationNumber is string)
+        || (isSelf(studentId)
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.identityLocked == true
+            && request.resource.data.fullName is string
+            && request.resource.data.cnic is string
+            && request.resource.data.dateOfBirth is string
+            && request.resource.data.registrationNumber is string);
 
       // Identity fields (fullName, cnic, dateOfBirth, registrationNumber) are permanently immutable
       allow update: if (isFinanceAdmin() && studentIdentityUnchanged())
@@ -131,18 +145,18 @@ service cloud.firestore {
     }
 
     // ------------------------------------------------------------------
-    // DEPARTMENTS
+    // DEPARTMENTS (public catalog read for student registration form; Admin write only)
     // ------------------------------------------------------------------
     match /departments/{departmentId} {
-      allow read: if isActiveUser();
+      allow read: if true;
       allow create, update, delete: if isFinanceAdmin();
     }
 
     // ------------------------------------------------------------------
-    // SEMESTERS
+    // SEMESTERS (public catalog read for student registration form; Admin write only)
     // ------------------------------------------------------------------
     match /semesters/{semesterId} {
-      allow read: if isActiveUser();
+      allow read: if true;
       allow create, update, delete: if isFinanceAdmin();
     }
 

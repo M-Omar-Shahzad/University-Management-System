@@ -227,6 +227,94 @@ class StudentRepository {
         }
     }
 
+    /**
+     * Public Student Self-Registration.
+     * Security guarantees (also enforced server-side in firestore.rules):
+     * - Role is ALWAYS forced to STUDENT.
+     * - Status is ALWAYS forced to PENDING (cannot sign in until Finance Admin approves).
+     * - Identity fields (fullName, cnic, dateOfBirth, registrationNumber) are locked immediately.
+     * - Signs out after submission so no dashboard access is granted before approval.
+     */
+    suspend fun selfRegisterStudent(
+        student: Student,
+        password: String
+    ): Resource<Student> {
+        val auth = FirebaseProvider.auth
+        return try {
+            val result = auth
+                .createUserWithEmailAndPassword(student.email.trim(), password)
+                .await()
+            val newUid = result.user?.uid
+                ?: return Resource.Error("Failed to create authentication account.")
+
+            val normalizedStudent = student.copy(
+                id = newUid,
+                userId = newUid,
+                registrationNumber = student.registrationNumber.trim().uppercase(),
+                fullName = student.fullName.trim(),
+                cnic = student.cnic.trim(),
+                dateOfBirth = student.dateOfBirth.trim(),
+                email = student.email.trim().lowercase(),
+                phone = student.phone.trim(),
+                identityLocked = true,
+                status = AccountStatus.PENDING.key
+            )
+
+            val userRecord = User(
+                uid = newUid,
+                fullName = normalizedStudent.fullName,
+                email = normalizedStudent.email,
+                phone = normalizedStudent.phone,
+                role = UserRole.STUDENT.key,
+                status = AccountStatus.PENDING.key,
+                departmentId = normalizedStudent.departmentId,
+                departmentName = normalizedStudent.departmentName,
+                referenceId = newUid
+            )
+
+            val batch = firestore.batch()
+            batch.set(collection.document(newUid), normalizedStudent)
+            batch.set(firestore.collection(FirestoreCollections.USERS).document(newUid), userRecord)
+            batch.commit().await()
+
+            auth.signOut()
+            Resource.Success(normalizedStudent)
+        } catch (e: Exception) {
+            try {
+                auth.signOut()
+            } catch (_: Exception) {
+            }
+            Resource.Error(ErrorMapper.toMessage(e), e)
+        }
+    }
+
+    /**
+     * Finance Admin 1-tap approval for a self-registered PENDING student.
+     */
+    suspend fun approveStudent(studentId: String): Resource<Unit> {
+        return try {
+            val batch = firestore.batch()
+            batch.update(
+                collection.document(studentId),
+                mapOf(
+                    "status" to AccountStatus.ACTIVE.key,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.update(
+                firestore.collection(FirestoreCollections.USERS).document(studentId),
+                mapOf(
+                    "status" to AccountStatus.ACTIVE.key,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.commit().await()
+            Resource.Success(Unit)
+        } catch (e: Exception) {
+            Resource.Error(ErrorMapper.toMessage(e), e)
+        }
+    }
+
     suspend fun deleteStudent(studentId: String): Resource<Unit> {
         return try {
             val batch = firestore.batch()

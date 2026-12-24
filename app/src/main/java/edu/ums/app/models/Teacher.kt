@@ -1,11 +1,10 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
 data class Teacher(
-    @DocumentId
     val id: String = "",
     val userId: String = "",
     val employeeId: String = "",
@@ -16,7 +15,9 @@ data class Teacher(
     val qualification: String = "",
     val departmentId: String = "",
     val departmentName: String = "",
-    val isHod: Boolean = false,
+    @get:PropertyName("isHod")
+    @set:PropertyName("isHod")
+    var isHod: Boolean = false,
     val status: String = AccountStatus.ACTIVE.key,
     @ServerTimestamp
     val createdAt: Date? = null,

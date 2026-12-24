@@ -120,6 +120,33 @@ class StudentViewModel(
         }
     }
 
+    fun approveStudent(studentId: String) {
+        viewModelScope.launch {
+            _actionState.value = Resource.Loading
+            when (val res = studentRepo.approveStudent(studentId)) {
+                is Resource.Success -> {
+                    _actionState.value = Resource.Success("Student approved and activated.")
+                    loadStudentById(studentId)
+                }
+                is Resource.Error -> _actionState.value = res
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun selfRegisterStudent(student: Student, password: String) {
+        viewModelScope.launch {
+            _actionState.value = Resource.Loading
+            when (val res = studentRepo.selfRegisterStudent(student, password)) {
+                is Resource.Success -> {
+                    _actionState.value = Resource.Success("SUBMITTED")
+                }
+                is Resource.Error -> _actionState.value = res
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
     fun deleteStudent(studentId: String) {
         viewModelScope.launch {
             _actionState.value = Resource.Loading

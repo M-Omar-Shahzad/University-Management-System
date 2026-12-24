@@ -86,6 +86,18 @@ class StudentProfileActivity : BaseActivity() {
             }
         }
 
+        binding.btnApproveStudent.setOnClickListener {
+            val student = loadedStudent ?: return@setOnClickListener
+            DialogHelper.confirm(
+                this,
+                "Approve Student Account",
+                "Activate ${student.fullName} (${student.registrationNumber}) so they can sign in?",
+                positiveLabel = "Approve"
+            ) {
+                viewModel.approveStudent(student.id)
+            }
+        }
+
         binding.btnAdminEditAcademic.setOnClickListener {
             loadedStudent?.let { showAdminAcademicEditDialog(it) }
         }
@@ -159,6 +171,9 @@ class StudentProfileActivity : BaseActivity() {
         binding.tvSemester.text = "Semester: ${s.semesterName} (Term ${s.semesterNumber})"
         binding.tvEmail.text = "Email: ${s.email}"
         binding.etPhone.setText(s.phone)
+        val isAdmin = currentUser?.roleEnum() == UserRole.FINANCE_ADMIN
+        binding.btnApproveStudent.visibility =
+            if (isAdmin && s.status == "PENDING") View.VISIBLE else View.GONE
     }
 
     private fun showAdminAcademicEditDialog(student: Student) {

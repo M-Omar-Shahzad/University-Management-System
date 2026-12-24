@@ -1,11 +1,9 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
 data class Semester(
-    @DocumentId
     val id: String = "",
     val name: String = "", // e.g. "Fall 2026"
     val code: String = "", // e.g. "F2026"

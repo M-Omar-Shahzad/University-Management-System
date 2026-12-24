@@ -1,11 +1,10 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
 data class AppNotification(
-    @DocumentId
     val id: String = "",
     val recipientUid: String = "", // specific user UID or "ALL"
     val targetRole: String = "", // optional role broadcast filter
@@ -13,7 +12,9 @@ data class AppNotification(
     val title: String = "",
     val body: String = "",
     val type: String = TYPE_GENERAL, // FEE, ACADEMIC, ATTENDANCE, RESULT, SYSTEM, GENERAL
-    val isRead: Boolean = false,
+    @get:PropertyName("isRead")
+    @set:PropertyName("isRead")
+    var isRead: Boolean = false,
     val referenceId: String = "",
     @ServerTimestamp
     val createdAt: Date? = null

@@ -1,11 +1,9 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
 data class ResultRecord(
-    @DocumentId
     val id: String = "",
     val studentId: String = "",
     val studentUserId: String = "",

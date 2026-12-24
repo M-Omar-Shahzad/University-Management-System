@@ -1,6 +1,5 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
@@ -11,7 +10,6 @@ import java.util.Date
  * Firestore Security Rules.
  */
 data class Student(
-    @DocumentId
     val id: String = "",
     val userId: String = "",
     val registrationNumber: String = "",

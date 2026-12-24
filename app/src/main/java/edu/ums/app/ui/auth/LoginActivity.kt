@@ -28,6 +28,7 @@ class LoginActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         binding.btnLogin.setOnClickListener { attemptLogin() }
+        binding.btnRegisterStudent.setOnClickListener { AppNavigator.openRegisterStudent(this) }
         binding.tvForgotPassword.setOnClickListener { AppNavigator.openForgotPassword(this) }
 
         observeAuth()

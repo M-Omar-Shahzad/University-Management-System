@@ -1,11 +1,9 @@
 package edu.ums.app.models
 
-import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import java.util.Date
 
 data class Department(
-    @DocumentId
     val id: String = "",
     val code: String = "",
     val name: String = "",

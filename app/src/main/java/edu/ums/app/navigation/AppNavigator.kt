@@ -7,6 +7,7 @@ import edu.ums.app.ui.announcements.AnnouncementsActivity
 import edu.ums.app.ui.attendance.AttendanceManagementActivity
 import edu.ums.app.ui.auth.ForgotPasswordActivity
 import edu.ums.app.ui.auth.LoginActivity
+import edu.ums.app.ui.auth.RegisterStudentActivity
 import edu.ums.app.ui.courses.CourseManagementActivity
 import edu.ums.app.ui.dashboard.FinanceDashboardActivity
 import edu.ums.app.ui.dashboard.HodDashboardActivity
@@ -37,6 +38,10 @@ object AppNavigator {
 
     fun openForgotPassword(context: Context) {
         context.startActivity(Intent(context, ForgotPasswordActivity::class.java))
+    }
+
+    fun openRegisterStudent(context: Context) {
+        context.startActivity(Intent(context, RegisterStudentActivity::class.java))
     }
 
     fun openDashboardForRole(context: Context, role: UserRole) {
