@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.UMS" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/ums_primary</item>
+        <item name="colorOnPrimary">@color/ums_on_primary</item>
+        <item name="colorPrimaryContainer">@color/ums_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/ums_on_primary_container</item>
+        <item name="colorSecondary">@color/ums_secondary</item>
+        <item name="colorOnSecondary">@color/ums_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/ums_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/ums_on_secondary_container</item>
+        <item name="colorTertiary">@color/ums_tertiary</item>
+        <item name="colorOnTertiary">@color/ums_on_tertiary</item>
+        <item name="android:colorBackground">@color/ums_background</item>
+        <item name="colorSurface">@color/ums_surface</item>
+        <item name="colorSurfaceVariant">@color/ums_surface_variant</item>
+        <item name="colorOutline">@color/ums_outline</item>
+        <item name="android:statusBarColor">@color/ums_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

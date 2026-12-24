@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand Palette -->
+    <color name="ums_primary">#1B365D</color>
+    <color name="ums_on_primary">#FFFFFF</color>
+    <color name="ums_primary_container">#DBEAFE</color>
+    <color name="ums_on_primary_container">#0F2544</color>
+
+    <color name="ums_secondary">#0D9488</color>
+    <color name="ums_on_secondary">#FFFFFF</color>
+    <color name="ums_secondary_container">#CCFBF1</color>
+    <color name="ums_on_secondary_container">#0F4C46</color>
+
+    <color name="ums_tertiary">#D97706</color>
+    <color name="ums_on_tertiary">#FFFFFF</color>
+    <color name="ums_tertiary_container">#FEF3C7</color>
+    <color name="ums_on_tertiary_container">#78350F</color>
+
+    <!-- Surfaces & Neutrals -->
+    <color name="ums_background">#F4F6FA</color>
+    <color name="ums_surface">#FFFFFF</color>
+    <color name="ums_surface_variant">#EEF2F6</color>
+    <color name="ums_outline">#D8E0EB</color>
+    <color name="ums_text_primary">#0F172A</color>
+    <color name="ums_text_secondary">#475569</color>
+    <color name="ums_text_hint">#94A3B8</color>
+
+    <!-- Semantic Status Colors -->
+    <color name="status_success">#15803D</color>
+    <color name="status_success_bg">#DCFCE7</color>
+    <color name="status_warning">#B45309</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_error">#B91C1C</color>
+    <color name="status_error_bg">#FEE2E2</color>
+    <color name="status_info">#1D4ED8</color>
+    <color name="status_info_bg">#DBEAFE</color>
+
+    <!-- Role Accents -->
+    <color name="role_finance">#1B365D</color>
+    <color name="role_hod">#0F766E</color>
+    <color name="role_teacher">#4338CA</color>
+    <color name="role_student">#0369A1</color>
+
+    <!-- Icon launcher background -->
+    <color name="ic_launcher_background">#1B365D</color>
+</resources>

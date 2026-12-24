@@ -1,0 +1,49 @@
+# Gradle & Build outputs
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+output-metadata.json
+
+# Signing keys & Keystores (NEVER COMMIT)
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+keystore.properties
+signing.properties
+
+# Firebase & Secrets (NEVER COMMIT PRIVATE CREDENTIALS)
+app/google-services.json
+google-services.json
+**/google-services.json
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
+service-account*.json
+*serviceAccount*.json
+*adminsdk*.json
+.env
+.env.*
+
+# IDE & OS temporary files
+*.log
+*.tmp
+*.swp
+*~
+Thumbs.db
+Desktop.ini

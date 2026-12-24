@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Graduation cap emblem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,28L18,45L54,62L90,45L54,28Z" />
+    <path
+        android:fillColor="#CCFBF1"
+        android:pathData="M31,55V68C31,73.5 41.3,79 54,79C66.7,79 77,73.5 77,68V55L54,66L31,55Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M82,49V69H86V47L82,49Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M84,69m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

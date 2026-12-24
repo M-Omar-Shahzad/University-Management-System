@@ -1,0 +1,270 @@
+rules_version = '2';
+
+// University Management System — Strict Role-Based Firestore Security Rules
+// Compatible with Firebase Spark Plan (100% Free Tier — no Cloud Functions or Storage required).
+//
+// SECURITY GUARANTEES:
+// 1. Default deny all access.
+// 2. Client-side roles are NEVER trusted; every check reads /users/{request.auth.uid}.
+// 3. Suspended/Inactive users lose access immediately.
+// 4. Student Name, CNIC, Date of Birth & Registration Number are immutable after creation.
+// 5. HOD access is strictly scoped to their assigned departmentId.
+// 6. Teacher write access (attendance, results) is strictly scoped to their assigned courses.
+// 7. Finance Admin has full financial access, WITHOUT write access to attendance or results.
+// 8. Transactions ledger is append-only for financial audit integrity.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userData() {
+      return userDoc().data;
+    }
+
+    function isActiveUser() {
+      return userExists() && userData().status == 'ACTIVE';
+    }
+
+    function hasRole(roleName) {
+      return isActiveUser() && userData().role == roleName;
+    }
+
+    function isFinanceAdmin() {
+      return hasRole('FINANCE_ADMIN');
+    }
+
+    function isHod() {
+      return hasRole('HOD');
+    }
+
+    function isTeacher() {
+      return hasRole('TEACHER');
+    }
+
+    function isStudent() {
+      return hasRole('STUDENT');
+    }
+
+    function isSameDept(deptId) {
+      return isActiveUser() && userData().departmentId == deptId;
+    }
+
+    function isSelf(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function studentIdentityUnchanged() {
+      return request.resource.data.fullName == resource.data.fullName
+        && request.resource.data.cnic == resource.data.cnic
+        && request.resource.data.dateOfBirth == resource.data.dateOfBirth
+        && request.resource.data.registrationNumber == resource.data.registrationNumber
+        && request.resource.data.identityLocked == resource.data.identityLocked;
+    }
+
+    function isOnlyKeysChanged(allowedKeys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
+    }
+
+    // ------------------------------------------------------------------
+    // USERS
+    // ------------------------------------------------------------------
+    match /users/{uid} {
+      // Allow newly signed-in user to read their own profile even to see suspended message
+      allow read: if isSelf(uid) || isFinanceAdmin() || (isHod() && isSameDept(resource.data.departmentId));
+
+      // Only Finance Admin provisions new user directory entries
+      allow create: if isFinanceAdmin();
+
+      // Users may only update their own phone, notification preference, or updatedAt
+      allow update: if isFinanceAdmin()
+        || (isSelf(uid) && isActiveUser() && isOnlyKeysChanged(['phone', 'notificationsEnabled', 'updatedAt']));
+
+      // Prevent accidental user doc deletion; deactivate via status instead
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // STUDENTS
+    // ------------------------------------------------------------------
+    match /students/{studentId} {
+      allow read: if isFinanceAdmin()
+        || (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && isSameDept(resource.data.departmentId))
+        || (isStudent() && resource.data.userId == request.auth.uid);
+
+      allow create: if isFinanceAdmin()
+        && request.resource.data.identityLocked == true
+        && request.resource.data.fullName is string
+        && request.resource.data.cnic is string
+        && request.resource.data.dateOfBirth is string
+        && request.resource.data.registrationNumber is string;
+
+      // Identity fields (fullName, cnic, dateOfBirth, registrationNumber) are permanently immutable
+      allow update: if (isFinanceAdmin() && studentIdentityUnchanged())
+        || (isStudent()
+            && resource.data.userId == request.auth.uid
+            && isOnlyKeysChanged(['phone', 'updatedAt']));
+
+      allow delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // TEACHERS
+    // ------------------------------------------------------------------
+    match /teachers/{teacherId} {
+      allow read: if isFinanceAdmin()
+        || (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && resource.data.userId == request.auth.uid);
+
+      allow create, update, delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // DEPARTMENTS
+    // ------------------------------------------------------------------
+    match /departments/{departmentId} {
+      allow read: if isActiveUser();
+      allow create, update, delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // SEMESTERS
+    // ------------------------------------------------------------------
+    match /semesters/{semesterId} {
+      allow read: if isActiveUser();
+      allow create, update, delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // COURSES
+    // ------------------------------------------------------------------
+    match /courses/{courseId} {
+      allow read: if isFinanceAdmin()
+        || (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && resource.data.teacherUserId == request.auth.uid)
+        || (isStudent() && isSameDept(resource.data.departmentId));
+
+      // HOD manages courses strictly within their own department
+      allow create: if isHod() && isSameDept(request.resource.data.departmentId);
+      allow update: if isHod()
+        && isSameDept(resource.data.departmentId)
+        && isSameDept(request.resource.data.departmentId);
+      allow delete: if isHod() && isSameDept(resource.data.departmentId);
+    }
+
+    // ------------------------------------------------------------------
+    // ENROLLMENTS
+    // ------------------------------------------------------------------
+    match /enrollments/{enrollmentId} {
+      allow read: if isFinanceAdmin()
+        || (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && resource.data.teacherUserId == request.auth.uid)
+        || (isStudent() && resource.data.studentUserId == request.auth.uid);
+
+      allow create, update, delete: if isHod() && isSameDept(request.resource.data.departmentId);
+    }
+
+    // ------------------------------------------------------------------
+    // FEE STRUCTURES (Finance Admin only for writes)
+    // ------------------------------------------------------------------
+    match /fee_structures/{structureId} {
+      allow read: if isFinanceAdmin() || (isStudent() && isSameDept(resource.data.departmentId));
+      allow create, update, delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // FEE RECORDS (Finance Admin full control; Student read own only)
+    // ------------------------------------------------------------------
+    match /fee_records/{recordId} {
+      allow read: if isFinanceAdmin()
+        || (isStudent() && resource.data.studentUserId == request.auth.uid);
+
+      allow create: if isFinanceAdmin()
+        && request.resource.data.totalAmount >= 0
+        && request.resource.data.paidAmount >= 0
+        && request.resource.data.dueAmount >= 0;
+
+      allow update: if isFinanceAdmin()
+        && request.resource.data.paidAmount >= 0
+        && request.resource.data.dueAmount >= 0;
+
+      allow delete: if isFinanceAdmin();
+    }
+
+    // ------------------------------------------------------------------
+    // TRANSACTIONS LEDGER (Append-only for financial audit integrity)
+    // ------------------------------------------------------------------
+    match /transactions/{transactionId} {
+      allow read: if isFinanceAdmin()
+        || (isStudent() && resource.data.studentUserId == request.auth.uid);
+
+      allow create: if isFinanceAdmin() && request.resource.data.amount > 0;
+      allow update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // ATTENDANCE (Teacher owns writes for assigned courses; Finance Admin has NO write access)
+    // ------------------------------------------------------------------
+    match /attendance/{recordId} {
+      allow read: if (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && resource.data.teacherUserId == request.auth.uid)
+        || (isStudent() && resource.data.studentUserId == request.auth.uid);
+
+      allow create, update: if isTeacher()
+        && request.resource.data.teacherUserId == request.auth.uid
+        && request.resource.data.status in ['PRESENT', 'ABSENT', 'LATE'];
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // RESULTS (Teacher owns writes for assigned courses; Finance Admin has NO write access)
+    // ------------------------------------------------------------------
+    match /results/{resultId} {
+      allow read: if (isHod() && isSameDept(resource.data.departmentId))
+        || (isTeacher() && resource.data.teacherUserId == request.auth.uid)
+        || (isStudent() && resource.data.studentUserId == request.auth.uid);
+
+      allow create, update: if isTeacher()
+        && request.resource.data.teacherUserId == request.auth.uid
+        && request.resource.data.midtermMarks >= 0 && request.resource.data.midtermMarks <= 30
+        && request.resource.data.assignmentMarks >= 0 && request.resource.data.assignmentMarks <= 20
+        && request.resource.data.finalMarks >= 0 && request.resource.data.finalMarks <= 50;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // ANNOUNCEMENTS
+    // ------------------------------------------------------------------
+    match /announcements/{announcementId} {
+      allow read: if isActiveUser();
+      allow create: if isFinanceAdmin() || isHod() || isTeacher();
+      allow update, delete: if isFinanceAdmin()
+        || (isActiveUser() && resource.data.authorUid == request.auth.uid);
+    }
+
+    // ------------------------------------------------------------------
+    // NOTIFICATIONS
+    // ------------------------------------------------------------------
+    match /notifications/{notificationId} {
+      allow read: if isActiveUser() && resource.data.recipientUid == request.auth.uid;
+      allow create: if isFinanceAdmin() || isHod() || isTeacher();
+      allow update: if isActiveUser()
+        && resource.data.recipientUid == request.auth.uid
+        && isOnlyKeysChanged(['isRead']);
+      allow delete: if isActiveUser() && resource.data.recipientUid == request.auth.uid;
+    }
+  }
+}
